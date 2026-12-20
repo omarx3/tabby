@@ -14,6 +14,12 @@ export class SettingsConfigProvider extends ConfigProvider {
                 vault: true,
             },
         },
+        googleDriveBackup: {
+            clientId: null,
+            clientSecret: null,
+            refreshToken: null,
+            fileId: null,
+        },
         hotkeys: {
             'settings-tab': {
                 __nonStructural: true,

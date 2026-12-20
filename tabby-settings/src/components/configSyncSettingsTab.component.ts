@@ -3,6 +3,7 @@ import { Component, HostBinding } from '@angular/core'
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { BaseComponent, ConfigService, PromptModalComponent, HostAppService, PlatformService, NotificationsService, TranslateService } from 'tabby-core'
 import { Config, ConfigSyncService } from '../services/configSync.service'
+import { GoogleDriveBackupService } from '../services/googleDriveBackup.service'
 
 
 /** @hidden */
@@ -14,6 +15,7 @@ export class ConfigSyncSettingsTabComponent extends BaseComponent {
     connectionSuccessful: boolean|null = null
     connectionError: Error|null = null
     configs: Config[]|null = null
+    driveBusy = false
 
     @HostBinding('class.content-box') true
 
@@ -21,6 +23,7 @@ export class ConfigSyncSettingsTabComponent extends BaseComponent {
         public config: ConfigService,
         public platform: PlatformService,
         private configSync: ConfigSyncService,
+        public driveBackup: GoogleDriveBackupService,
         private hostApp: HostAppService,
         private ngbModal: NgbModal,
         private notifications: NotificationsService,
@@ -139,6 +142,26 @@ export class ConfigSyncSettingsTabComponent extends BaseComponent {
             this.platform.openExternal('https://app.tabby.sh')
         } else {
             this.platform.openExternal(this.config.store.configSync.host)
+        }
+    }
+
+    async connectDrive () {
+        await this.runDriveAction(() => this.driveBackup.connect(), this.translate.instant('Google Drive connected'))
+    }
+
+    async backupToDrive () {
+        await this.runDriveAction(() => this.driveBackup.backup(), this.translate.instant('Backup uploaded to Google Drive'))
+    }
+
+    private async runDriveAction (action: () => Promise<void>, successMessage: string) {
+        this.driveBusy = true
+        try {
+            await action()
+            this.notifications.info(successMessage)
+        } catch (e) {
+            this.notifications.error(e.message)
+        } finally {
+            this.driveBusy = false
         }
     }
 

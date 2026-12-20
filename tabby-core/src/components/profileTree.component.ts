@@ -408,6 +408,12 @@ export class ProfileTreeComponent extends BaseComponent {
             },
             {
                 type: 'normal',
+                label: this.translate.instant('Copy IP'),
+                click: () => this.copyProfileHost(profile),
+                enabled: !!this.getProfileHost(profile),
+            },
+            {
+                type: 'normal',
                 label: this.isFavorite(profile) ? this.translate.instant('Remove from favorites') : this.translate.instant('Add to favorites'),
                 click: () => this.toggleFavorite(profile),
                 enabled: !!profile.id,
@@ -424,6 +430,20 @@ export class ProfileTreeComponent extends BaseComponent {
                 enabled: !(profile.isBuiltin ?? profile.isTemplate),
             },
         ])
+    }
+
+    private getProfileHost (profile: PartialProfile<Profile>): string | null {
+        const host = (profile.options as any)?.host
+        return typeof host === 'string' && host.trim() ? host.trim() : null
+    }
+
+    private copyProfileHost (profile: PartialProfile<Profile>): void {
+        const host = this.getProfileHost(profile)
+        if (!host) {
+            return
+        }
+        this.platform.setClipboard({ text: host })
+        this.notifications.info(this.translate.instant('Copied'))
     }
 
     async groupContextMenu (group: PartialProfileGroup<CollapsableProfileGroup>, event: MouseEvent): Promise<void> {

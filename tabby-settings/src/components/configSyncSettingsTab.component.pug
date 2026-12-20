@@ -138,4 +138,42 @@ ul.nav-tabs(ngbNav, #nav='ngbNav')
                     (ngModelChange)='config.save()',
                 )
 
+    li(ngbNavItem, *ngIf='driveBackup.isAvailable()')
+        a(ngbNavLink) Google Drive
+        ng-template(ngbNavContent)
+            .alert.alert-info(translate) Backs up your profile groups and connections (host, port, color, etc.) as a JSON file in your Google Drive. Enter your OAuth client ID and secret, then click "Sign in with Google" to authorize Tabby in your browser.
+
+            .form-line
+                .header
+                    .title(translate) OAuth client ID
+                input.form-control(
+                    type='text',
+                    [(ngModel)]='config.store.googleDriveBackup.clientId',
+                    (ngModelChange)='config.save()',
+                )
+
+            .form-line
+                .header
+                    .title(translate) OAuth client secret
+                input.form-control(
+                    type='password',
+                    [(ngModel)]='config.store.googleDriveBackup.clientSecret',
+                    (ngModelChange)='config.save()',
+                )
+
+            .d-flex.mt-3
+                button.btn.btn-secondary(
+                    *ngIf='!driveBackup.isConnected()',
+                    [disabled]='driveBusy || !config.store.googleDriveBackup.clientId || !config.store.googleDriveBackup.clientSecret',
+                    (click)='connectDrive()'
+                )
+                    i.fab.fa-google
+                    span.ms-2(translate) Sign in with Google
+                ng-container(*ngIf='driveBackup.isConnected()')
+                    button.btn.btn-primary([disabled]='driveBusy', (click)='backupToDrive()')
+                        i.fas.fa-cloud-upload-alt
+                        span.ms-2(translate) Back up now
+                    button.btn.btn-secondary.ms-2([disabled]='driveBusy', (click)='driveBackup.disconnect()')
+                        span(translate) Disconnect
+
 div([ngbNavOutlet]='nav')
