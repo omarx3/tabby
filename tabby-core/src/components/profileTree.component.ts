@@ -82,6 +82,9 @@ export class ProfileTreeComponent extends BaseComponent {
         groups.sort((a, b) => (a.id === 'ungrouped' ? 0 : 1) - (b.id === 'ungrouped' ? 0 : 1))
         this.profileGroups = groups.map(g => ProfileTreeComponent.intoPartialCollapsableProfileGroup(g, profileGroupCollapsed[g.id] ?? false))
         this.rootGroups = this.buildRootGroups()
+        if (this.filter.trim()) {
+            this.onFilterChange()
+        }
     }
 
     private buildRootGroups (): PartialProfileGroup<ProfileGroup>[] {
@@ -477,7 +480,7 @@ export class ProfileTreeComponent extends BaseComponent {
         return this.profilesService.launchProfile(profile)
     }
 
-    async onFilterChange (): Promise<void> {
+    onFilterChange (): void {
         try {
             const q = this.filter.trim().toLowerCase()
 
@@ -486,16 +489,28 @@ export class ProfileTreeComponent extends BaseComponent {
                 return
             }
 
-            const profiles = await this.profilesService.getProfiles({
-                includeBuiltin: this.config.store.terminal.showBuiltinProfiles,
-                clone: true,
+            const seen = new Set<string>()
+            const candidates = this.profileGroups
+                .flatMap(g => g.profiles ?? [])
+                .filter(p => !p.isTemplate)
+                .filter(p => {
+                    const key = p.id ?? p.name
+                    if (seen.has(key)) {
+                        return false
+                    }
+                    seen.add(key)
+                    return true
+                })
+            const hostMatches = candidates.filter(p => {
+                const host = this.getProfileHost(p)?.toLowerCase()
+                return !!host && (host.includes(q) || q.includes(host))
             })
-
-            const matches = new FuzzySearch(
-                profiles.filter(p => !p.isTemplate),
+            const fuzzyMatches = new FuzzySearch(
+                candidates,
                 ['name', 'description'],
                 { sort: false },
             ).search(q)
+            const matches = [...hostMatches, ...fuzzyMatches.filter(p => !hostMatches.includes(p))]
 
             this.rootGroups = [
                 {
